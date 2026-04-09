@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioControl V4 - Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg: #f4f7f6;
+            --primary: #1b4332;
+            --insulina: #fb8500;
+            --remedio: #219ebc;
+            --card: #ffffff;
+            --nav: #ffffff;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+        body { background: var(--bg); padding-bottom: 80px; color: #333; }
+
+        /* --- Barra Superior (Perfil) --- */
+        .top-bar {
+            background: var(--card);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .profile-trigger {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f0f0f0;
+            padding: 5px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            border: 1px solid #ddd;
+        }
+
+        .avatar { width: 30px; height: 30px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: bold; }
+
+        /* --- Telas (Abas) --- */
+        .page { display: none; padding: 20px; animation: fadeIn 0.3s ease; }
+        .page.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* --- Cards --- */
+        .card { background: var(--card); border-radius: 20px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.04); }
+        
+        .card-title { font-weight: 700; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; color: var(--primary); }
+
+        /* --- Inputs e Botões --- */
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-size: 0.75rem; font-weight: bold; margin-bottom: 5px; color: #666; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #eee; border-radius: 12px; background: #fafafa; font-size: 1rem; }
+        
+        .btn { width: 100%; padding: 15px; border: none; border-radius: 15px; color: white; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
+        .btn-ins { background: var(--insulina); }
+        .btn-rem { background: var(--remedio); }
+
+        /* --- Barra Inferior --- */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: var(--nav);
+            height: 70px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.05);
+            z-index: 1000;
+        }
+
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #999; cursor: pointer; transition: 0.2s; }
+        .nav-item.active { color: var(--primary); font-weight: bold; }
+
+        /* --- Modal de Perfil --- */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center; }
+        .modal-content { background: white; width: 85%; max-width: 400px; padding: 25px; border-radius: 25px; }
+
+        /* --- Estilo Histórico --- */
+        .log-item { border-left: 4px solid #ddd; padding: 10px 15px; margin-bottom: 10px; background: #fff; border-radius: 0 10px 10px 0; display: flex; justify-content: space-between; }
+        .log-ins { border-left-color: var(--insulina); }
+        .log-rem { border-left-color: var(--remedio); }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <h2 style="font-size: 1.2rem;">BioControl <span style="font-weight: 300;">V4</span></h2>
+        <div class="profile-trigger" onclick="toggleModal('profile-modal')">
+            <div class="avatar" id="profile-avatar">U</div>
+            <span id="profile-name-top" style="font-size: 0.8rem; font-weight: 600;">Usuário</span>
+            <i data-lucide="chevron-down" size="16"></i>
+        </div>
+    </div>
+
+    <div id="page-home" class="page active">
+        <div class="card">
+            <div class="card-title" style="color: var(--insulina)"><i data-lucide="syringe"></i> Insulina</div>
+            <div class="input-group">
+                <label>Quantidade (UI)</label>
+                <input type="number" id="ins-val" placeholder="0">
+            </div>
+            <div class="input-group">
+                <label>Tipo</label>
+                <select id="ins-type">
+                    <option>Rápida</option>
+                    <option>NPH</option>
+                    <option>Lantus</option>
+                </select>
+            </div>
+            <button class="btn btn-ins" onclick="saveRecord('insulina')"><i data-lucide="plus"></i> Salvar Aplicação</button>
+        </div>
+
+        <div class="card">
+            <div class="card-title" style="color: var(--remedio)"><i data-lucide="pill"></i> Medicamento</div>
+            <div class="input-group">
+                <label>Nome do Remédio</label>
+                <input type="text" id="rem-name" placeholder="Ex: Metformina">
+            </div>
+            <button class="btn btn-rem" onclick="saveRecord('remedio')"><i data-lucide="check"></i> Confirmar Dose</button>
+        </div>
+    </div>
+
+    <div id="page-data" class="page">
+        <h3 style="margin-bottom: 20px;">Histórico Geral</h3>
+        <div id="log-list"></div>
+    </div>
+
+    <div id="page-charts" class="page">
+        <div class="card">
+            <div class="card-title"><i data-lucide="bar-chart-2"></i> Uso Diário</div>
+            <div style="height: 250px;"><canvas id="chart-usage"></canvas></div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="switchPage('home')">
+            <i data-lucide="plus-circle"></i>
+            <span style="font-size: 0.6rem;">INÍCIO</span>
+        </div>
+        <div class="nav-item" onclick="switchPage('data')">
+            <i data-lucide="database"></i>
+            <span style="font-size: 0.6rem;">DADOS</span>
+        </div>
+        <div class="nav-item" onclick="switchPage('charts')">
+            <i data-lucide="trending-up"></i>
+            <span style="font-size: 0.6rem;">GRÁFICOS</span>
+        </div>
+    </nav>
+
+    <div id="profile-modal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 15px;">Configurar Perfil</h3>
+            <div class="input-group">
+                <label>Nome do Perfil</label>
+                <input type="text" id="user-name-input" placeholder="Seu nome">
+            </div>
+            <button class="btn" style="background: var(--primary);" onclick="updateProfile()">Salvar Perfil</button>
+            <button class="btn" style="background: #eee; color: #333;" onclick="toggleModal('profile-modal')">Fechar</button>
+        </div>
+    </div>
+
+    <script>
+        // Inicializar
+        lucide.createIcons();
+        let currentUser = localStorage.getItem('biocontrol_user') || 'Usuário';
+        let records = JSON.parse(localStorage.getItem('biocontrol_data_' + currentUser)) || [];
+
+        function updateProfileUI() {
+            document.getElementById('profile-name-top').innerText = currentUser;
+            document.getElementById('profile-avatar').innerText = currentUser.charAt(0).toUpperCase();
+            document.getElementById('user-name-input').value = currentUser;
+        }
+
+        function updateProfile() {
+            const newName = document.getElementById('user-name-input').value;
+            if(newName) {
+                currentUser = newName;
+                localStorage.setItem('biocontrol_user', currentUser);
+                records = JSON.parse(localStorage.getItem('biocontrol_data_' + currentUser)) || [];
+                updateProfileUI();
+                renderLogs();
+                toggleModal('profile-modal');
+            }
+        }
+
+        function saveRecord(type) {
+            let data = { 
+                id: Date.now(), 
+                type: type, 
+                time: new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}),
+                date: new Date().toLocaleDateString()
+            };
+
+            if(type === 'insulina') {
+                data.title = document.getElementById('ins-val').value + ' UI';
+                data.sub = document.getElementById('ins-type').value;
+            } else {
+                data.title = document.getElementById('rem-name').value;
+                data.sub = 'Oral';
+            }
+
+            records.push(data);
+            localStorage.setItem('biocontrol_data_' + currentUser, JSON.stringify(records));
+            alert('Salvo no perfil de ' + currentUser);
+            renderLogs();
+        }
+
+        function renderLogs() {
+            const list = document.getElementById('log-list');
+            list.innerHTML = records.slice().reverse().map(r => `
+                <div class="log-item ${r.type === 'insulina' ? 'log-ins' : 'log-rem'}">
+                    <div>
+                        <div style="font-weight:bold">${r.title}</div>
+                        <div style="font-size:0.7rem; color:#888">${r.sub}</div>
+                    </div>
+                    <div style="text-align:right">
+                        <div style="font-weight:800">${r.time}</div>
+                        <div style="font-size:0.6rem">${r.date}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function switchPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            document.getElementById('page-' + pageId).classList.add('active');
+            event.currentTarget.classList.add('active');
+            if(pageId === 'charts') renderChart();
+        }
+
+        function toggleModal(id) {
+            const m = document.getElementById(id);
+            m.style.display = m.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('chart-usage').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Insulina', 'Remédios'],
+                    datasets: [{
+                        data: [
+                            records.filter(r => r.type === 'insulina').length,
+                            records.filter(r => r.type === 'remedio').length
+                        ],
+                        backgroundColor: ['#fb8500', '#219ebc']
+                    }]
+                },
+                options: { maintainAspectRatio: false }
+            });
+        }
+
+        updateProfileUI();
+        renderLogs();
+    </script>
+</body>
+</html>
